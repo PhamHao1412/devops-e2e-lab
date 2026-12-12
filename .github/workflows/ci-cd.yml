@@ -113,8 +113,14 @@ jobs:
 
   deploy-prod:
     name: Deploy Production (Manual Approval)
-    needs: [deploy-staging]
-    if: github.ref == 'refs/heads/main'
+    needs: [build-and-scan, deploy-staging]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      (
+        (github.event_name == 'push' && needs.deploy-staging.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && github.event.inputs.rollback_tag != '')
+      )
     runs-on: ubuntu-latest
     environment: production
     steps:
